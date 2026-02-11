@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Fichado</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      max-width: 350px;
+      width: 100%;
+      text-align: center;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 5px;
+      width: 80%;
+    }
+    .exit {
+      background: #f44336;
+    }
+    .error {
+      color: red;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Fichar Asistencia</h2>
+  <p>Elegí una opción:</p>
+  <button onclick="start('Entrada')">🟢 Entrada</button>
+  <button class="exit" onclick="start('Salida')">🔴 Salida</button>
+  <p id="status"></p>
+</div>
+
+<script>
+const DEVICE_KEY = "authorized_device";
+const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSeOgE6e6v2-ZeU_IT-vta57ASuy2xbX0MNLQh7PDRmkGc5fHg/viewform";
+const FIXED_LAT = -34.60295;
+const FIXED_LON = -58.39730;
+const MAX_DISTANCE = 200;
+
+function start(type) {
+  document.getElementById("status").innerText = "Validando celular...";
+
+  const currentDevice = navigator.userAgent;
+  const savedDevice = localStorage.getItem(DEVICE_KEY);
+
+  if (!savedDevice) {
+    localStorage.setItem(DEVICE_KEY, currentDevice);
+  } else if (savedDevice !== currentDevice) {
+    document.getElementById("status").innerHTML =
+      "<span class='error'>❌ Este celular no está autorizado.</span>";
+    return;
+  }
+
+  document.getElementById("status").innerText = "Validando ubicación...";
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(position => validateLocation(position, type), showError);
+  } else {
+    document.getElementById("status").innerText = "GPS no disponible.";
+  }
+}
+
+function validateLocation(position, type) {
+  const lat = position.coords.latitude;
+  const lon = position.coords.longitude;
+
+  const distance = getDistance(lat, lon, FIXED_LAT, FIXED_LON);
+
+  if (distance > MAX_DISTANCE) {
+    document.getElementById("status").innerHTML =
+      "<span class='error'>❌ Estás fuera del rango permitido.</span>";
+    return;
+  }
+
+  document.getElementById("status").innerText = "Registrando " + type + "...";
+
+  window.location.href = FORM_URL + "?entry.123456=" + type;
+}
+
+function showError() {
+  document.getElementById("status").innerHTML =
+    "<span class='error'>❌ Activá el GPS y volvé a intentar.</span>";
+}
+
+function getDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371e3;
+  const φ1 = lat1 * Math.PI / 180;
+  const φ2 = lat2 * Math.PI / 180;
+  const Δφ = (lat2 - lat1) * Math.PI / 180;
+  const Δλ = (lon2 - lon1) * Math.PI / 180;
+
+  const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+            Math.cos(φ1) * Math.cos(φ2) *
+            Math.sin(Δλ/2) * Math.sin(Δλ/2);
+
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+</script>
+
+</body>
+</html>
