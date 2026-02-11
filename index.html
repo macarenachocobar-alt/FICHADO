@@ -53,11 +53,16 @@
 </div>
 
 <script>
+/* 🔒 Bloqueo por celular */
 const DEVICE_KEY = "authorized_device";
+
+/* 📄 Tu formulario de Google */
 const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSeOgE6e6v2-ZeU_IT-vta57ASuy2xbX0MNLQh7PDRmkGc5fHg/viewform";
-const FIXED_LAT = -34.60295;
-const FIXED_LON = -58.39730;
-const MAX_DISTANCE = 200;
+
+/* 📍 Ubicación: Av. Pueyrredón 480 (corregida) */
+const FIXED_LAT = -34.60320;
+const FIXED_LON = -58.39760;
+const MAX_DISTANCE = 300; // metros permitidos
 
 function start(type) {
   document.getElementById("status").innerText = "Validando celular...";
@@ -76,7 +81,11 @@ function start(type) {
   document.getElementById("status").innerText = "Validando ubicación...";
 
   if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(position => validateLocation(position, type), showError);
+    navigator.geolocation.getCurrentPosition(
+      position => validateLocation(position, type),
+      showError,
+      { enableHighAccuracy: true }
+    );
   } else {
     document.getElementById("status").innerText = "GPS no disponible.";
   }
@@ -96,6 +105,7 @@ function validateLocation(position, type) {
 
   document.getElementById("status").innerText = "Registrando " + type + "...";
 
+  // ⚠️ Reemplazar entry.123456 por el campo real de tu formulario
   window.location.href = FORM_URL + "?entry.123456=" + type;
 }
 
@@ -122,3 +132,5 @@ function getDistance(lat1, lon1, lat2, lon2) {
 
 </body>
 </html>
+
+
